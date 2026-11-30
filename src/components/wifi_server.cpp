@@ -4,7 +4,8 @@
 #include "web_content.h"
 #include "exescript.h"
 #include <LittleFS.h>
-
+#include <Preferences.h>
+#include "payload_engine.h"
 #include "wifi_server.h"
 
 // Change the ssid and password to desired value
@@ -14,6 +15,7 @@ const char *password = "password";
 WebServer server(80); // Use port 80
 String fileContent;   // Store content of files
 bool check_delay = false;
+Preferences prefs_arm;
 
 // Encode string for use in URL parameters
 String urlEncode(const String &input)
@@ -231,9 +233,31 @@ void setup_WiFi()
     server.on("/execute_function", HTTP_POST, handleExecuteFileRequest);
     server.on("/payload", handlePayloadRequest);
     server.on("/restart", handleRestartRequest);
+    server.on("/arm", handleArmRequest);
+    server.on("/disarm", handleDisarmRequest);
+    server.on("/execute_b64", handleExecuteB64Request);
     server.on("/clear_trace", handleClearTraceRequest);
     server.onNotFound([]()
                       { server.send(404, "text/plain", "Not found"); });
 
     server.begin();
+}
+void handleArmRequest() {
+    prefs_arm.begin("wifiexe", false);
+    prefs_arm.putBool("armed", true);
+    prefs_arm.end();
+    server.send(200, "text/plain", "Armed. Replug USB to fire on next boot.");
+}
+
+void handleDisarmRequest() {
+    prefs_arm.begin("wifiexe", false);
+    prefs_arm.putBool("armed", false);
+    prefs_arm.end();
+    server.send(200, "text/plain", "Disarmed.");
+}
+
+void handleExecuteB64Request() {
+    HostOS os = detect_os();
+    execute_payload_for_os(os);
+    server.send(200, "text/plain", "Base64 payload fired.");
 }

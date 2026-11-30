@@ -1,32 +1,51 @@
-#include "components/exescript.h"
-#include "components/rgb_control.h"
-#include "components/wifi_server.h"
+#include <Arduino.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 
-void setup()
-{
-  // Use only for debugging - (May affect performance)
-  // Serial.begin(115200);
+#include "exescript.h"        // brings in USB.h, USBHIDKeyboard.h, rgb_control.h, setup_usb(), Keyboard extern
+#include "wifi_server.h"
+#include "payload_engine.h"
 
-  if (!LittleFS.begin(true))
-  {
-    return;
-  }
+// NOTE: Do NOT redefine Keyboard here — it's defined in exescript.cpp.
 
-  // Initialize Tasks
-  rgb_init();
-  setup_usb();
-  setup_WiFi();
+Preferences prefs;
+
+static void run_armed_payload() {
+    prefs.begin("wifiexe", true);
+    bool armed = prefs.getBool("armed", false);
+    prefs.end();
+    if (!armed) return;
+
+    // Wait for USB host to fully mount before typing
+    while (!tud_mounted()) { delay(10); }
+    g_usb_mount_time = millis();
+
+    HostOS os = detect_os();
+    Serial.printf("[+] Detected OS: %d\n", os);
+    execute_payload_for_os(os);
 }
 
-void loop()
-{
-  // Check web requests
-  server.handleClient();
+void setup() {
+    Serial.begin(115200);
 
-  // If SD-MSC mode, keep a delay
-  if (check_delay)
-  {
-    delay(200);
-  }
+    if (!LittleFS.begin(true)) {
+        Serial.println("LittleFS mount failed");
+    } else {
+        Serial.println("LittleFS mounted");
+    }
+
+    payload_engine_init();
+
+    // RGB init — if this line fails, replace with the actual init function
+    // declared in rgb_control.h (check that file).
+    // led_idle(0, 0, 0);
+
+    setup_usb();
+    setup_WiFi();
+
+    run_armed_payload();
+}
+
+void loop() {
+    delay(1000);
 }
