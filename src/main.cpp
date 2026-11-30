@@ -1,11 +1,17 @@
 #include "components/exescript.h"
 #include "components/rgb_control.h"
 #include "components/wifi_server.h"
+#include <LittleFS.h>
 
 void setup()
 {
   // Use only for debugging - (May affect performance)
   // Serial.begin(115200);
+
+  if (!LittleFS.begin(true))
+  {
+    return;
+  }
 
   // Initialize Tasks
   rgb_init();

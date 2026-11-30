@@ -82,9 +82,6 @@ const char *rootViewHTML = R"(
         function executePayloadFunction() {
             window.location.href = '/payload';
         }  
-        function executeMountFunction(){
-            window.location.href = '/mount_sd';
-        }
         function executeClearTraceFunction() {
             window.location.href = '/clear_trace';
         }
@@ -96,7 +93,6 @@ const char *rootViewHTML = R"(
         <button onclick="location.href='/folder?path=/'">View Root Directory</button>
         <button onclick='executePayloadFunction()'>Execute Payload</button>
         <button onclick="location.href='/restart'">Disconnect & Restart</button>
-        <button onclick='executeMountFunction()'>Mount Storage</button>
         <button onclick='executeClearTraceFunction()'>Clear Traces</button>
     </div>
 </body>
